@@ -33,3 +33,20 @@ test( 'packaging uses an allowlist so build-time secrets cannot ship in app.asar
     assert.ok( files.some( pattern => pattern.startsWith( 'modules/' ) ), 'modules must be packaged' )
 
 } )
+
+test( 'maintain percentage from CLI output is validated before shell interpolation', () => {
+
+    // status_csv echoes ~/.battery/maintain.percentage verbatim and
+    // enable_battery_limiter interpolates it into a shell command, so
+    // anything that is not a plain percentage/range must be dropped.
+    const { parse_maintain_percentage } = require( '../modules/validation' )
+
+    assert.strictEqual( parse_maintain_percentage( '80' ), '80' )
+    assert.strictEqual( parse_maintain_percentage( ' 70-80\n' ), '70-80' )
+    assert.strictEqual( parse_maintain_percentage( '100' ), '100' )
+
+    for( const bad of [ '', '9', '101', '80-70', '80; id', '$(id)', '`id`', '80 && id', '80|id', 'abc', '80\nid', undefined, null ] ) {
+        assert.strictEqual( parse_maintain_percentage( bad ), undefined, `must reject ${ JSON.stringify( bad ) }` )
+    }
+
+} )

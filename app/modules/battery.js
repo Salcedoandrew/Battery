@@ -3,6 +3,7 @@ const { app } = require( 'electron' )
 const { exec } = require( 'node:child_process' )
 const { log, alert, wait, confirm } = require( './helpers' )
 const { get_force_discharge_setting } = require( './settings' )
+const { parse_maintain_percentage } = require( './validation' )
 const { USER } = process.env
 const binfolder = '/usr/local/co.palokaj.battery'
 const battery = `${ binfolder }/battery`
@@ -99,8 +100,12 @@ const get_battery_status = async () => {
     try {
         const result = await exec_async( `${ battery } status_csv` )
         let [ percentage='??', remaining='', charging='', discharging='', maintain_percentage='' ] = result.stdout.split( ',' ) || []
-        maintain_percentage = maintain_percentage.trim()
-        maintain_percentage = maintain_percentage.length ? maintain_percentage : undefined
+        // status_csv echoes the user-writable maintain.percentage file
+        // verbatim, and the value is interpolated into shell commands
+        // below, so only a plain percentage/range may pass through
+        const raw_maintain_percentage = maintain_percentage
+        maintain_percentage = parse_maintain_percentage( maintain_percentage )
+        if( raw_maintain_percentage.trim() && !maintain_percentage ) log( `Ignoring invalid maintain percentage from CLI: ${ raw_maintain_percentage.trim() }` )
         charging = charging == 'enabled'
         discharging = discharging == 'discharging'
         remaining = remaining.match( /\d{1,2}:\d{1,2}/ ) ? remaining : 'unknown'
