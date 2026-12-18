@@ -70,3 +70,31 @@ test( 'username is validated before interpolation into the root setup command', 
     assert.ok( battery_js.includes( 'is_valid_username( USER )' ), 'battery.js must validate USER' )
 
 } )
+
+test( 'standalone update.sh refuses to downgrade the CLI', () => {
+
+    // update.sh only checked equality, so a latest release older than
+    // the installed CLI (deleted/replaced release, newer local build)
+    // would be installed over it. battery.sh update_silent already
+    // gates on version_is_newer; update.sh must too.
+    const { execFileSync } = require( 'node:child_process' )
+    const update_sh = fs.readFileSync( path.join( app_dir, '..', 'update.sh' ), 'utf8' )
+
+    const fn = update_sh.match( /function version_is_newer\(\) \{[\s\S]*?\n\}/ )
+    assert.ok( fn, 'update.sh must define version_is_newer' )
+    assert.ok( update_sh.includes( 'version_is_newer "$installed_version" "$latest"' ), 'update.sh must gate the install on version_is_newer' )
+
+    const check = ( old_v, new_v ) => {
+        try {
+            execFileSync( 'bash', [ '-c', `${ fn[0] }\nversion_is_newer "$1" "$2"`, 'bash', old_v, new_v ] )
+            return true
+        } catch {
+            return false
+        }
+    }
+    assert.strictEqual( check( 'v1.5.3', 'v1.5.4' ), true )
+    assert.strictEqual( check( 'v1.5.4', 'v1.5.4' ), false )
+    assert.strictEqual( check( 'v1.5.4', 'v1.5.3' ), false )
+    assert.strictEqual( check( 'v1.10.0', 'v1.9.9' ), false )
+
+} )
