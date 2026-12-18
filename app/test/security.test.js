@@ -50,3 +50,23 @@ test( 'maintain percentage from CLI output is validated before shell interpolati
     }
 
 } )
+
+test( 'username is validated before interpolation into the root setup command', () => {
+
+    // initialize_battery passes $USER to setup.sh inside an osascript
+    // "with administrator privileges" shell string. A crafted USER
+    // (quote/semicolon breakout) must never reach that root shell.
+    const { is_valid_username } = require( '../modules/validation' )
+
+    for( const good of [ 'salcedo', 'andrew.salcedo', '_builder', 'user-1' ] ) {
+        assert.strictEqual( is_valid_username( good ), true, `must accept ${ good }` )
+    }
+    for( const bad of [ '', 'root', 'a; id', 'a" ; id', '$(id)', 'a b', 'a/b', '../etc', 'a\nid', undefined, null, 'x'.repeat( 65 ) ] ) {
+        assert.strictEqual( is_valid_username( bad ), false, `must reject ${ JSON.stringify( bad ) }` )
+    }
+
+    // The install path must actually gate on the validator
+    const battery_js = fs.readFileSync( path.join( app_dir, 'modules', 'battery.js' ), 'utf8' )
+    assert.ok( battery_js.includes( 'is_valid_username( USER )' ), 'battery.js must validate USER' )
+
+} )

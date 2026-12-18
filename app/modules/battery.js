@@ -3,7 +3,7 @@ const { app } = require( 'electron' )
 const { exec } = require( 'node:child_process' )
 const { log, alert, wait, confirm } = require( './helpers' )
 const { get_force_discharge_setting } = require( './settings' )
-const { parse_maintain_percentage } = require( './validation' )
+const { parse_maintain_percentage, is_valid_username } = require( './validation' )
 const { USER } = process.env
 const binfolder = '/usr/local/co.palokaj.battery'
 const battery = `${ binfolder }/battery`
@@ -246,7 +246,10 @@ const initialize_battery = async () => {
                     await exec_async( `curl -fsSL -o ${ setup_dir }/setup.sh ${ setup_url }/setup.sh` )
                     await exec_async( `curl -fsSL -o ${ setup_dir }/setup.sh.sha256 ${ setup_url }/setup.sh.sha256` )
                     await exec_async( `cd ${ setup_dir } && shasum -a 256 -c setup.sh.sha256` )
-                    const result = await exec_sudo_async( `BATTERY_REF=${ tag } bash ${ setup_dir }/setup.sh $USER` )
+                    // USER goes into a root shell string: only a plain
+                    // username may pass, never raw environment content
+                    if( !is_valid_username( USER ) ) throw new Error( `Refusing to install: invalid username in environment.` )
+                    const result = await exec_sudo_async( `BATTERY_REF=${ tag } bash ${ setup_dir }/setup.sh ${ USER }` )
                     log( `Install result success `, result )
                     await alert( `Battery background components installed/updated successfully. You can find the battery limiter icon in the top right of your menu bar.` )
                 } finally {

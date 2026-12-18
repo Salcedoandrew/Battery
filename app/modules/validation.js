@@ -24,6 +24,16 @@ const parse_maintain_percentage = value => {
     return upper === undefined ? lower : `${ lower }-${ upper }`
 }
 
+// A plain macOS short username, never root. The GUI interpolates
+// $USER into the osascript administrator-privileges shell string
+// that runs setup.sh, so quotes/semicolons/whitespace must be
+// impossible here.
+const is_valid_username = value => typeof value === 'string'
+    && value.length <= 64
+    && value !== 'root'
+    && /^[A-Za-z_][A-Za-z0-9._-]*$/.test( value )
+
 module.exports = {
-    parse_maintain_percentage
+    parse_maintain_percentage,
+    is_valid_username
 }
