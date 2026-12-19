@@ -10,6 +10,11 @@
       "writeUpdateInfo": false
     },
     "compression": "normal",
+    "files": [
+      "main.js",
+      "modules/**/*",
+      "package.json"
+    ],
     "extraFiles": {
       "from": "./assets",
       "to": "resources",
@@ -29,7 +34,8 @@
     "start": "development=true electron .",
     "start:watch": "nodemon --watch . --exec 'skipupdate=true development=true electron .'",
     "build": "rm -rf ./dist/* && electron-builder build --mac --universal",
-    "lint": "eslint --fix src"
+    "lint": "eslint --fix src",
+    "test": "node --test test/*.test.js"
   },
   "repository": "https://github.com/Salcedoandrew/battery",
   "keywords": [

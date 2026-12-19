@@ -33,6 +33,22 @@ function latest_release_tag() {
 	[[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] && echo "$tag"
 }
 
+# version_is_newer OLD NEW — true (exit 0) when NEW is a newer vX.Y.Z than OLD.
+# Same implementation as battery.sh; keep the two in sync.
+function version_is_newer() {
+	local a="${1#v}" b="${2#v}"
+	local -a av bv
+	IFS=. read -ra av <<< "$a"
+	IFS=. read -ra bv <<< "$b"
+	local i x y
+	for i in 0 1 2; do
+		x="${av[i]:-0}"; y="${bv[i]:-0}"
+		((10#$x < 10#$y)) && return 0
+		((10#$x > 10#$y)) && return 1
+	done
+	return 1
+}
+
 function is_launched_by_gui_app() {
 	# Determine the process group ID (PGID) of the current process
 	local this_process_pgid="$(ps -o pgid= -p $$ | tr -d ' ')"
@@ -92,8 +108,11 @@ if [[ -z "$latest" ]]; then
 fi
 echo "$latest (installed: ${installed_version:-none})"
 
-if [[ "$installed_version" == "$latest" ]]; then
-	echo -e "\n☑️  No updates found\n"
+# Never downgrade: only install when the latest release is strictly
+# newer than what is installed (same gate as 'battery update_silent').
+# An empty installed_version (nothing installed) counts as older.
+if [[ -n "$installed_version" ]] && ! version_is_newer "$installed_version" "$latest"; then
+	echo -e "\n☑️  No updates found (installed: $installed_version, latest: $latest)\n"
 	exit 0
 fi
 
